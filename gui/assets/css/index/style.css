@@ -1,53 +1,36 @@
 /* index.html main page styles */
-html, body {
-    height: 100%;
+*, *::before, *::after {
+    box-sizing: border-box;
 }
 
 body {
-    width: 100%;
-    min-height: 100vh;
     margin: 0;
-    display: flex;
-    font-family: 'Gotham Pro';
-    background: none;
+    font-family: 'Gotham Pro', sans-serif;
+    background: var(--ct-base);
 }
 
 .bg-layer {
     position: fixed;
     inset: 0;
-    z-index: 0;
-    background: var(--back-gif) center;
-    background-image: url(../../images/bg.jpg);
-    background-repeat: no-repeat;
-    background-size: 2000px;
-    width: calc(100% * var(--zoom, 1));
-    height: calc(100% * var(--zoom, 1));
-    transform: scale(var(--bg-scale, 1));
-    transform-origin: top left;
+    background: url(../../images/bg.jpg) center / cover no-repeat;
     pointer-events: none;
 }
 
+/* Allow 12px of movement in each direction without exposing an edge. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .bg-layer { inset: -14px; }
+}
+
 .ui-root {
-    position: relative;
-    z-index: 2;
-    width: 100%;
+    --card-width: clamp(23.25rem, 16rem + 7vw, 33rem);
+    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
-    align-items: center;
-    justify-content: center;
     flex-direction: column;
-}
-
-#snow-canvas {
-    width: calc(100% * var(--zoom, 1));
-    height: calc(100% * var(--zoom, 1));
-    transform: scale(var(--bg-scale, 1));
-    transform-origin: top left;
-}
-
-#parallax {
-  position: relative;
-  width: 100%;
-  height: 100vh;
+    align-items: center;
+    gap: 1rem;
+    padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+             max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
 }
 
 .typed {
@@ -86,9 +69,7 @@ body {
 
 .decode-text {
     display: inline-block;
-    white-space: nowrap;
-    min-width: 24ch;
-    text-align: center;
+    overflow-wrap: anywhere;
     line-height: 1.2;
 }
 
@@ -98,11 +79,16 @@ body {
     flex-direction: column;
 }
 .info {
-    min-width: 300px;
-    width: 300px;
+    position: relative;
+    z-index: 2;
+    margin-block: auto;
+    width: min(100%, var(--card-width));
+    padding: clamp(1rem, 5vw, 2.2em);
     display: flex;
+    font-size: clamp(1rem, 0.65rem + 0.3vw, 1.35rem);
+    text-align: center;
+    overflow-wrap: anywhere;
     background: none;
-    padding: 35px;
     color: var(--text-color);
     border-radius: 16px; 
     -webkit-border-radius: 16px;
@@ -113,21 +99,25 @@ body {
     border: #ffffffb9 solid 1px;
     box-shadow: 0 4px 8px 0 rgba(0, 0, 0, 0.2);
 }
-.buttons {
-    min-width: 300px;
-    width: 300px;
-    display: flex;
-    padding: 0px;
-    border-radius: 8px; 
-    -webkit-border-radius: 8px;
-    -moz-border-radius: 8px;
-    -khtml-border-radius: 8px;
+footer {
+    margin-top: 1.25em;
+    font-size: 0.9em;
 }
+
+.buttons {
+    width: 100%;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.5em;
+    padding-block: 0.25em;
+}
+
 a.link {
-    -webkit-tap-highlight-color: rgba(0,0,0,0);
-    -moz-tap-highlight-color: rgba(0,0,0,0);
-    padding: 8px 20px; 
-    margin: 4px;
+    display: grid;
+    place-items: center;
+    min-height: 2.75em;
+    padding: 0.5em;
     background: var(--back-color);
     color: #fff;
     cursor: pointer;
@@ -135,41 +125,24 @@ a.link {
     -webkit-border-radius: 8px;
     -moz-border-radius: 8px;
     -khtml-border-radius: 8px;
-    width: 256px;
     text-align: center;
     text-decoration: none;
     transition: .2s;
     border: var(--border);
 }
 
-button.link-button {
-    -webkit-tap-highlight-color: rgba(0,0,0,0);
-    -moz-tap-highlight-color: rgba(0,0,0,0);
-    padding: 8px 20px;
-    margin: 4px;
-    background: var(--back-color);
-    color: #fff;
-    cursor: pointer;
-    border-radius: 8px;
-    -webkit-border-radius: 8px;
-    -moz-border-radius: 8px;
-    -khtml-border-radius: 8px;
-    width: 256px;
-    text-align: center;
-    text-decoration: none;
-    transition: .2s;
-    border: var(--border);
-    font-family: 'Gotham Pro';
+@media (max-width: 22rem) {
+    .buttons { grid-auto-flow: row; }
 }
 
 .avatar-container {
-    margin: 0 0.4em 0 0;
+    width: min(100%, clamp(7rem, 35vw, 10em));
+    aspect-ratio: 1;
     display: inline-flex;
     justify-content: center;
     align-items: flex-end;
     position: relative;
-    width: 10em;
-    height: 10em;
+
 }
 
 .avatar {
@@ -195,18 +168,16 @@ button.link-button {
 .pizdec {
     position: relative;
     display: inline-flex;
-    padding: 0.3em;
+    width: 100%;
+    padding-block: 0.3em;
 }
 
 a.link:hover,
 button:hover {
-    background: #fff6;
+    background: #ffffff26;
     color: #ffffff;
 }
 
-button:active, button:focus {
-      outline: none;
-}
 
 button::-moz-focus-inner {
       border: 0;
@@ -218,8 +189,19 @@ button::-webkit-focus-inner {
 
 hr {
     border: none;
+    width: 100%;
     margin-bottom: 5px;
     margin-top: 5px;
+}
+
+.info h3 {
+    width: 100%;
+    font-size: 1.1em;
+    line-height: 1.2;
+    margin: 0.6em 0;
+    min-height: 2.4em;
+    display: grid;
+    align-items: center;
 }
 
 h3 {
@@ -278,7 +260,7 @@ h2 {
     font-size: 14px;
     margin: auto;
     width: 85%;
-    min-width: 320px;
+    overflow-wrap: anywhere;
     max-width: 600px;
     position: absolute;
     padding: 15px 20px;
@@ -296,16 +278,26 @@ h2 {
     -ms-box-shadow: 0 15px 20px rgba(0,0,0,.22),0 19px 60px rgba(0,0,0,.3);
     box-shadow: 0 15px 20px rgba(0,0,0,.22),0 19px 60px rgba(0,0,0,.3);
 }
-/* Snow toggle button (positioned by snow.js if created) */
-/* Unified top controls (music, snow, theme) */
+.toolbar {
+    position: relative;
+    z-index: 4;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    width: min(100%, 32rem);
+}
+
 .top-control {
-    position: fixed;
-    top: 12px;
-    z-index: 10001;
-    font-family: 'Gotham Pro';
-    padding: 8px 12px;
-    height: 32px;
-    line-height: 16px;
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex: 1 0 auto;
+    min-height: 44px;
+    font: 0.875rem 'Gotham Pro', sans-serif;
+    text-decoration: none;
+    padding: 0.5rem;
     border-radius: 10px;
     border: 1px solid rgba(255, 255, 255, 0.08);
     color: #fff;
@@ -320,42 +312,43 @@ h2 {
     margin-right: 6px;
 }
 
-.snow-toggle {
-    right: 12px;
+.top-control[hidden] {
+    display: none;
 }
 
-.oneko-toggle {
-    right: 12px;
-    top: 52px;
+.glass-toggle span {
+    min-width: 5.25em;
 }
 
-.cli-toggle {
-    right: 12px;
-    top: 92px;
-}
-
-.theme-toggle {
-    right: 132px;
-}
-
-.theme-toggle--disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-/* Mini player styles */
-.mini-player {
+.glass-status:not(:empty) {
     position: fixed;
-    top: 16px;
-    left: 16px;
-    z-index: 10000;
+    z-index: 5;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 2rem);
+    padding: .65rem .9rem;
+    border-radius: 10px;
+    background: var(--ct-base);
+    color: white;
+    font: .875rem 'Gotham Pro', sans-serif;
+    pointer-events: none;
+}
+
+@media (max-width: 35rem) {
+    .top-control { flex-basis: 45%; }
+}
+
+.mini-player {
+    position: relative;
+    z-index: 4;
     display: grid;
-    grid-template-columns: 56px 1fr;
+    grid-template-columns: 56px minmax(0, 1fr);
     gap: 12px;
     align-items: center;
     padding: 12px 14px;
-    min-width: 260px;
-    max-width: 360px;
+    width: min(100%, 22rem);
     border-radius: 14px;
     background: rgba(36, 39, 58, 0.55);
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -369,6 +362,57 @@ h2 {
 .mini-player.is-hidden {
     display: none;
 }
+
+/* Keep the refracted rim in focus. Only soften the interior behind the text. */
+html:not([data-glass]) .glass-canvas {
+    opacity: 0;
+}
+
+[data-glass] :is(.info, .top-control, .mini-player) {
+    --rim: 6px;
+    --frost: 10px;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: rgba(255, 255, 255, .28);
+    box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px #bbdeff40,
+                0 8px 22px #1115313d;
+}
+
+[data-glass] .info {
+    --rim: 10px;
+    --frost: 6px;
+    text-shadow: 0 1px 4px #141530b3;
+}
+
+[data-glass] :is(.top-control, .mini-player) {
+    isolation: isolate;
+    background: rgba(36, 39, 58, .33);
+    text-shadow: 0 1px 3px #141530bf;
+}
+
+[data-glass] :is(.info, .top-control, .mini-player)::before {
+    content: "";
+    position: absolute;
+    inset: var(--rim);
+    z-index: -1;
+    pointer-events: none;
+    border-radius: 6px;
+    -webkit-backdrop-filter: blur(var(--frost)) brightness(.81);
+    backdrop-filter: blur(var(--frost)) brightness(.81);
+    mask-image: linear-gradient(to right, transparent, black 6px, black calc(100% - 6px), transparent),
+                linear-gradient(to bottom, transparent, black 6px, black calc(100% - 6px), transparent);
+    mask-composite: intersect;
+}
+
+[data-glass] .top-control:is(:hover, :focus-visible) {
+    background: rgba(85, 95, 143, .42);
+    border-color: rgba(255, 255, 255, .65);
+}
+
+[data-glass] .glass-toggle i {
+    color: var(--ct-sky);
+}
+
 .mini-player__artwork img {
     width: 56px;
     height: 56px;
@@ -378,6 +422,7 @@ h2 {
     background: rgba(255, 255, 255, 0.08);
 }
 .mini-player__body {
+    grid-template-columns: minmax(0, 1fr);
     display: grid;
     gap: 6px;
 }
@@ -389,6 +434,7 @@ h2 {
     text-overflow: ellipsis;
 }
 .mini-player__artist {
+    min-height: 1.2em;
     font-size: 11px;
     opacity: 0.75;
     white-space: nowrap;
@@ -408,12 +454,16 @@ h2 {
     border-radius: 8px;
     cursor: pointer;
     font-size: 12px;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
 }
 
 .mini-player__minimize {
     position: absolute;
-    top: 8px;
-    left: 10px;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 36px;
     border: none;
     background: transparent;
     color: #fff;
@@ -422,8 +472,36 @@ h2 {
     cursor: pointer;
 }
 
-.music-toggle {
-    left: 12px;
+/* Keep the player outside the card when the side gutters are wide enough. */
+@media (min-width: 74rem) and (min-height: 24rem) {
+    .toolbar {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        right: max(12px, env(safe-area-inset-right));
+        width: auto;
+        flex-direction: column;
+        align-items: end;
+    }
+    .top-control { min-height: 36px; }
+    .music-toggle, .mini-player {
+        position: fixed;
+        top: max(12px, env(safe-area-inset-top));
+        left: max(12px, env(safe-area-inset-left));
+    }
+}
+
+@media (max-width: 24rem) {
+    .mini-player {
+        grid-template-columns: 40px minmax(0, 1fr);
+        gap: 8px;
+        padding: 10px;
+    }
+    .mini-player__artwork img { width: 40px; height: 40px; }
+}
+
+:focus-visible {
+    outline: 2px solid var(--ct-sky);
+    outline-offset: 2px;
 }
 
 .music-toggle.is-hidden {
@@ -434,13 +512,15 @@ h2 {
 }
 .mini-player__timeline {
     display: grid;
-    grid-template-columns: 40px 1fr 40px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
     align-items: center;
     font-size: 10px;
     opacity: 0.9;
 }
 .mini-player__timeline input[type="range"] {
+    min-width: 0;
+    margin: 0;
     width: 100%;
 }
 input[type=button] {

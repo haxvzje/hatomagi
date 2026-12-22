@@ -1,46 +1,35 @@
 (function () {
-    // Smooth parallax using lerp and requestAnimationFrame
-    let targetX = 0, targetY = 0;
-    let currentX = 0, currentY = 0;
-    const ease = 0.08; // smaller = smoother
-    const amp1 = 0.02; // low amplitude layers
-    const amp2 = 0.04;
-    const amp3 = 0.08;
-
-    function onMouseMove(e) {
-        const w = window.innerWidth / 2;
-        const h = window.innerHeight / 2;
-        const mx = (e.clientX - w) / w; // -1 .. 1
-        const my = (e.clientY - h) / h; // -1 .. 1
-        targetX = mx;
-        targetY = my;
-    }
-
-    function lerp(a, b, t) {
-        return a + (b - a) * t;
-    }
+    const motion = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+    const background = document.querySelector('.bg-layer');
+    let x = 0, y = 0, targetX = 0, targetY = 0, frameId = 0;
 
     function animate() {
-        currentX = lerp(currentX, targetX, ease);
-        currentY = lerp(currentY, targetY, ease);
+        x += (targetX - x) * 0.08;
+        y += (targetY - y) * 0.08;
+        background.style.transform = `translate(${x}px, ${y}px)`;
+        window.dispatchEvent(new Event('hatomagi:parallax'));
+        frameId = Math.hypot(targetX - x, targetY - y) > 0.05
+            ? requestAnimationFrame(animate) : 0;
+    }
 
-        const _depth1 = `${50 - currentX * 100 * amp1}% ${50 - currentY * 100 * amp1}%`;
-        const _depth2 = `${50 - currentX * 100 * amp2}% ${50 - currentY * 100 * amp2}%`;
-        const _depth3 = `${50 - currentX * 100 * amp3}% ${50 - currentY * 100 * amp3}%`;
+    function move(event) {
+        targetX = (0.5 - event.clientX / innerWidth) * 24;
+        targetY = (0.5 - event.clientY / innerHeight) * 24;
+        if (!frameId) frameId = requestAnimationFrame(animate);
+    }
 
-        const pos = `${_depth3}, ${_depth2}, ${_depth1}`;
-        const bg = document.querySelector('.bg-layer');
-        if (bg) {
-            bg.style.backgroundPosition = pos;
+    function configure() {
+        if (motion.matches) {
+            window.addEventListener('mousemove', move);
         } else {
-            document.body.style.backgroundPosition = pos;
+            window.removeEventListener('mousemove', move);
+            cancelAnimationFrame(frameId);
+            frameId = x = y = 0;
+            background.style.transform = '';
+            window.dispatchEvent(new Event('hatomagi:parallax'));
         }
-        requestAnimationFrame(animate);
     }
 
-    // Fallback: reduce motion on touch / mobile
-    if (!('ontouchstart' in window)) {
-        document.addEventListener('mousemove', onMouseMove);
-    }
-    requestAnimationFrame(animate);
+    motion.addEventListener('change', configure);
+    configure();
 })();

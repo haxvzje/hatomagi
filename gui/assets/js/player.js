@@ -48,23 +48,28 @@
       });
     }
 
-    const meta = await fetchMeta(TRACK_URL);
+    const metadata = fetchMeta(TRACK_URL);
 
     const artWrap = document.createElement('div');
     artWrap.className = 'mini-player__artwork';
     const art = document.createElement('img');
     art.alt = 'Artwork';
-    art.src = meta && meta.thumbnail_url ? meta.thumbnail_url.replace('-t500x500', '-t200x200') : 'assets/images/avatar.png';
+    art.src = 'assets/images/avatar.png';
     artWrap.appendChild(art);
 
     const body = document.createElement('div');
     body.className = 'mini-player__body';
     const title = document.createElement('div');
     title.className = 'mini-player__title';
-    title.textContent = meta ? meta.title : 'Unknown Title';
+    title.textContent = 'SoundCloud';
     const artist = document.createElement('div');
     artist.className = 'mini-player__artist';
-    artist.textContent = meta ? meta.author_name : 'Unknown Artist';
+    metadata.then(meta => {
+      if (!meta) return;
+      title.textContent = meta.title;
+      artist.textContent = meta.author_name;
+      if (meta.thumbnail_url) art.src = meta.thumbnail_url.replace('-t500x500', '-t200x200');
+    });
 
     const controls = document.createElement('div');
     controls.className = 'mini-player__controls';
@@ -93,6 +98,7 @@
     duration.textContent = '0:00';
     const seek = document.createElement('input');
     seek.type = 'range';
+    seek.setAttribute('aria-label', 'Seek');
     seek.min = 0;
     seek.max = SEEKBAR_MAX;
     seek.value = 0;
@@ -131,7 +137,12 @@
       '&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&visual=false';
     container.appendChild(iframe);
 
-    await loadWidgetApi();
+    try {
+      await loadWidgetApi();
+    } catch {
+      artist.textContent = 'Player unavailable';
+      return;
+    }
     const widget = window.SC && window.SC.Widget ? window.SC.Widget(iframe) : null;
     if (!widget) return;
 

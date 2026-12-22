@@ -1,105 +1,60 @@
-# Hatomagi — Terminal Portfolio
+# Hatomagi
 
-[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-blue?style=flat-square)](LICENSE) [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/haxvzje/hatomagi) [![Issues](https://img.shields.io/github/issues/haxvzje/hatomagi?style=flat-square)](https://github.com/haxvzje/hatomagi/issues)
+[Hatomagi](https://hatomagi.com/) is [haxvzje’s](https://github.com/haxvzje) personal portfolio. Browse the profile card for social links and music, or open the [browser terminal](https://hatomagi.com/?mode=cli) to explore projects with commands.
 
-A lightweight, static portfolio that emulates a developer terminal (CLI) experience while also offering an optional GUI landing page with subtle visual effects (snowfall, oneko sprite). Designed to be dependency-free, easy to customize, and simple to host.
+Both views use static HTML, CSS, and JavaScript. The terminal simulates a shell in the browser. It has no access to your system shell.
 
-Live demo
-- GUI: `gui/index.html`
-- Optional demo site: https://sx-9.github.io/term-port/ (if available)
+## Run locally
 
-Highlights
-- Terminal-style portfolio with simulated commands (see `js/cmds/`)
-- Optional GUI landing page with snowfall and oneko sprite (`gui/index.html`)
-- Minimal — plain HTML/CSS/JS, no heavy frameworks
-- Easy to extend: add commands by adding modules to `js/cmds/`
+With Git and Python 3 installed, run:
 
-Quick start
-1. Clone the repository:
-
-```bash
+```sh
 git clone https://github.com/haxvzje/hatomagi.git
+cd hatomagi
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-2. Open locally:
-- Open `gui/index.html` directly in your browser, or
-- Serve the project and visit the GUI:
+Open [the profile](http://127.0.0.1:8000/) or [the terminal](http://127.0.0.1:8000/?mode=cli). Use HTTP so the browser can load command modules. No package installation or build step is required.
 
-```bash
-python -m http.server 8000
-# then visit http://localhost:8000/gui/
-```
+The project list uses the GitHub API. Music playback uses SoundCloud. These features and CDN assets require network access.
 
-Note: the root `index.html` may redirect to the GUI by default; check `index.html` for `?mode=cli` flags and routing behavior.
+## Try the terminal
 
-Customization
-- GUI content: `gui/index.html`, `gui/assets/css/`, `gui/assets/js/`
-- Terminal commands: `js/cmds/` (each command is a standalone module)
-- Global styles: `style.css`
+Select **CLI** on the profile, wait for the prompt, then enter a command.
 
-Project structure (short)
-- `index.html` — root entry (may redirect to GUI)
-- `gui/` — GUI landing page with assets
-- `js/` & `js/cmds/` — CLI logic and command modules
+| Command | Result |
+| --- | --- |
+| `help` | List available commands and arguments. |
+| `about && socials` | Show the bio and contact links in sequence. |
+| `projects` | List up to ten recent repositories, excluding forks. |
+| `projects hatomagi` | Open this repository on GitHub. |
+| `history` | Show commands entered in the current session. |
+| `gui` | Return to the profile. |
 
-Deployment
+## Customize the site
 
-Netlify (recommended for GUI-based sites)
+| To change | Start here |
+| --- | --- |
+| Profile, links, and images | [Profile markup](gui/index.html) and [images](gui/assets/images/) |
+| Colors and card layout | [Color variables](gui/assets/vars.css) and [profile CSS](gui/assets/css/index/style.css) |
+| Music and animated text | [Player](gui/assets/js/player.js) and [rotating quotes](gui/assets/js/decoded.js) |
+| Terminal appearance and input | [Terminal CSS](style.css) and [shell](js/shell.js) |
+| Commands | [Command modules](js/cmds/) and [help text](js/cmds/help.js) |
 
-1. Push your repository to GitHub (if not already pushed).
-2. In Netlify UI: "New site from Git" → Connect your GitHub account → Select `haxvzje/hatomagi` →
-	- Branch: `main` (or your main branch)
-	- Build command: leave blank (no build needed) or set accordingly if you add a build step
-	- Publish directory: `gui`
-3. Click "Deploy site"; Netlify will provide a URL for your site.
+The [command loader](js/cmds.js) imports each command by filename. To add a command, create a module in `js/cmds/` with a default export and document its usage in `help.js`.
 
-Netlify CLI (alternative)
+## Deploy
 
-```bash
-npm i -g netlify-cli
-netlify login
-netlify init   # follow prompts and set 'publish directory' to 'gui'
-netlify deploy --prod --dir=gui
-```
+Publish the site from the repository root on a static host. Keep `index.html`, `style.css`, `js/`, and `gui/` together. Publishing only `gui/` breaks the link back to the terminal.
 
-Notes
-- If you later add a static-site build step (e.g., bundling assets), set the appropriate build command and keep `gui` or another directory as the publish directory.
+For a fork, review [CNAME](CNAME), the domain verification files in [`.well-known/`](.well-known/), and the analytics configuration in [index.html](index.html) before publishing. Verify that both `/` and `/?mode=cli` work on the deployed site.
 
-GitHub Pages (alternative)
+## Contribute
 
-- Option A (quick): publish the `gui` folder to `gh-pages` branch:
+[Report a bug](https://github.com/haxvzje/hatomagi/issues) with steps to reproduce it. For layout issues, include the browser, viewport size, and zoom level. See [CONTRIBUTING.md](CONTRIBUTING.md) for checks, commit conventions, pull requests, and releases.
 
-```bash
-git subtree push --prefix gui origin gh-pages
-```
+## License and credits
 
-- Option B (npm-based): use `gh-pages` to publish `gui`:
+Hatomagi is a fork of [satr14washere/term-port](https://github.com/satr14washere/term-port), maintained here by [haxvzje](https://github.com/haxvzje).
 
-```bash
-npm install --save-dev gh-pages
-# add to package.json scripts: "deploy": "gh-pages -d gui"
-npm run deploy
-```
-
-Contributing
-- Fork the repo, create a feature branch, and submit a Pull Request.
-- Open an Issue to discuss larger changes before implementing.
-
-License & Attribution
-- This project is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0).
-- When reusing this project or its assets, please provide clear credit to the author and keep the `LICENSE` file.
-
-Suggested attribution (example):
-
-> "Built with Hatomagi (TermPort) — original by haxvzje — Forked from satr14washere/term-port — https://github.com/haxvzje/hatomagi — Licensed under CC BY 4.0"
-
-Fork notice
-- This repository (Hatomagi CLI) is a fork of `satr14washere/term-port` (https://github.com/satr14washere/term-port). The terminal-style layout and initial structure are based on that project. Please retain upstream credit where appropriate.
-
-Author
-- haxvzje — https://github.com/haxvzje
-
-Acknowledgements
-- Typed.js (typewriter/encoding effects)
-- Font Awesome (icons)
-- Original inspiration: `satr14washere/term-port`
+The project is licensed under [CC BY 4.0](LICENSE). When reusing it, credit the authors, link to the [license](https://creativecommons.org/licenses/by/4.0/), and indicate any changes.

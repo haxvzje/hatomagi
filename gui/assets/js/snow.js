@@ -1,7 +1,7 @@
 // Canvas-based snow effect with a small toggle persisted to localStorage
 (function () {
   const KEY = 'snowEnabled';
-  let canvas, ctx, flakes = [], running = false, width = 0, height = 0;
+  let frameId, canvas, ctx, flakes = [], running = false, width = 0, height = 0;
 
   function createCanvas() {
     canvas = document.createElement('canvas');
@@ -11,7 +11,7 @@
     canvas.style.left = '0';
     canvas.style.top = '0';
     canvas.style.pointerEvents = 'none';
-    canvas.style.zIndex = '9998';
+    canvas.style.zIndex = '1';
     document.body.appendChild(canvas);
     ctx = canvas.getContext('2d');
     resize();
@@ -25,6 +25,7 @@
     canvas.height = height;
     canvas.style.width = width + 'px';
     canvas.style.height = height + 'px';
+    makeFlakes(Math.max(30, Math.floor(width / 20)));
   }
 
   function makeFlakes(count = 75) {
@@ -64,28 +65,47 @@
       if (f.x < -5) f.x = width + 5;
     }
     draw();
-    requestAnimationFrame(update);
+    // Queue the next snow frame before Glass schedules its matching redraw.
+    frameId = requestAnimationFrame(update);
+    window.dispatchEvent(new CustomEvent('hatomagi:snow', { detail: canvas }));
   }
 
   function start() {
     if (running) return;
     running = true;
     if (!canvas) createCanvas();
-    makeFlakes(Math.max(30, Math.floor(window.innerWidth / 20)));
-    requestAnimationFrame(update);
+    frameId = requestAnimationFrame(update);
   }
 
   function stop() {
     running = false;
+    cancelAnimationFrame(frameId);
+    window.removeEventListener('resize', resize);
     if (canvas && canvas.parentElement) canvas.parentElement.removeChild(canvas);
     canvas = null;
+    ctx = null;
+    window.dispatchEvent(new CustomEvent('hatomagi:snow', { detail: null }));
   }
 
-  // Toggle and persistence
+  function readEnabled(key) {
+    try {
+      return localStorage.getItem(key) !== 'false';
+    } catch {
+      return true;
+    }
+  }
+
+  function saveEnabled(key, enabled) {
+    try {
+      localStorage.setItem(key, String(enabled));
+    } catch {
+      // The controls still work for this visit when storage is blocked.
+    }
+  }
+
   function toggle() {
-    const enabled = JSON.parse(localStorage.getItem(KEY) || 'true');
-    const next = !enabled;
-    localStorage.setItem(KEY, JSON.stringify(next));
+    const next = !running;
+    saveEnabled(KEY, next);
     if (next) start(); else stop();
     updateToggleUI(next);
   }
@@ -100,55 +120,27 @@
 
   // Initialize based on localStorage
   function init() {
-    const stored = JSON.parse(localStorage.getItem(KEY) || 'true');
-    // create toggle UI if missing
-    let btn = document.querySelector('.snow-toggle');
-    if (!btn) {
-      btn = document.createElement('button');
-      btn.className = 'snow-toggle top-control';
-      document.body.appendChild(btn);
-      btn.addEventListener('click', toggle);
-    }
+    const stored = readEnabled(KEY);
+    document.querySelector('.snow-toggle').addEventListener('click', toggle);
     updateToggleUI(stored);
     if (stored) start();
 
-    // create oneko toggle below snow button
     const CAT_KEY = 'onekoEnabled';
-    let catBtn = document.querySelector('.oneko-toggle');
-    if (!catBtn) {
-      catBtn = document.createElement('button');
-      catBtn.className = 'oneko-toggle top-control';
-      document.body.appendChild(catBtn);
-    }
-
-    const catStored = JSON.parse(localStorage.getItem(CAT_KEY) || 'true');
+    const catBtn = document.querySelector('.oneko-toggle');
+    let catEnabled = readEnabled(CAT_KEY);
     const cat = document.getElementById('oneko');
-    if (cat) cat.style.display = catStored ? 'block' : 'none';
-    catBtn.innerHTML = catStored
-      ? '<i class="fa-solid fa-cat"></i> Cat: On'
-      : '<i class="fa-solid fa-cat"></i> Cat: Off';
-
-    catBtn.addEventListener('click', () => {
-      const current = JSON.parse(localStorage.getItem(CAT_KEY) || 'true');
-      const next = !current;
-      localStorage.setItem(CAT_KEY, JSON.stringify(next));
-      if (cat) cat.style.display = next ? 'block' : 'none';
-      catBtn.innerHTML = next
+    function updateCat() {
+      if (cat) cat.style.display = catEnabled ? 'block' : 'none';
+      catBtn.innerHTML = catEnabled
         ? '<i class="fa-solid fa-cat"></i> Cat: On'
         : '<i class="fa-solid fa-cat"></i> Cat: Off';
-    });
-
-    // create CLI button below cat
-    let cliBtn = document.querySelector('.cli-toggle');
-    if (!cliBtn) {
-      cliBtn = document.createElement('button');
-      cliBtn.className = 'cli-toggle top-control';
-      cliBtn.innerHTML = '<i class="fa-brands fa-arch-linux"></i> CLI';
-      document.body.appendChild(cliBtn);
-      cliBtn.addEventListener('click', () => {
-        window.location.href = '../index.html?mode=cli';
-      });
     }
+    updateCat();
+    catBtn.addEventListener('click', () => {
+      catEnabled = !catEnabled;
+      saveEnabled(CAT_KEY, catEnabled);
+      updateCat();
+    });
   }
 
   // Expose toggle globally for debugging

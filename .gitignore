@@ -1,0 +1,41 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+
+# Python preview and documentation tools
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local Jekyll and hosting output
+/_site/
+/.jekyll-cache/
+/.jekyll-metadata
+/.sass-cache/
+/.bundle/
+/vendor/bundle/
+/.netlify/
+
+# Browser test output
+/playwright-report/
+/test-results/
+
+# Local workspace settings
+/.idea/
+/.vscode/
+/.claude/
+/.codex/
+/CLAUDE.local.md
+*.swp
+*.swo
+*~
+
+# OS metadata and logs
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+*.log

@@ -1,9 +1,9 @@
 (function oneko() {
     const nekoEl = document.createElement("div");
     let nekoPosX = 32;
-    let nekoPosY = 32;
-    let mousePosX = 0;
-    let mousePosY = 0;
+    let nekoPosY = window.innerHeight - 32;
+    let mousePosX = 32;
+    let mousePosY = nekoPosY;
     let frameCount = 0;
     let idleTime = 0;
     let idleAnimation = null;
@@ -62,17 +62,28 @@
         nekoEl.style.position = "fixed";
         nekoEl.style.backgroundImage = "url('./assets/images/oneko.gif')";
         nekoEl.style.imageRendering = "pixelated";
-        nekoEl.style.zIndex = "10002";
+        nekoEl.style.zIndex = "3";
         nekoEl.style.pointerEvents = "none";
         nekoEl.style.left = "16px";
-        nekoEl.style.top = "16px";
+        nekoEl.style.top = `${nekoPosY - 16}px`;
 
         document.body.appendChild(nekoEl);
 
-        document.onmousemove = (event) => {
-            mousePosX = event.clientX;
-            mousePosY = event.clientY;
-        };
+        window.addEventListener("resize", () => {
+            const right = document.documentElement.clientWidth - 16;
+            const bottom = window.innerHeight - 16;
+            mousePosX = Math.min(mousePosX, right);
+            mousePosY = Math.min(mousePosY, bottom);
+            nekoPosX = Math.min(nekoPosX, right);
+            nekoPosY = Math.min(nekoPosY, bottom);
+            nekoEl.style.left = `${nekoPosX - 16}px`;
+            nekoEl.style.top = `${nekoPosY - 16}px`;
+        });
+
+        document.addEventListener("pointermove", (event) => {
+            mousePosX = Math.max(16, Math.min(event.clientX, document.documentElement.clientWidth - 16));
+            mousePosY = Math.max(16, Math.min(event.clientY, window.innerHeight - 16));
+        });
 
         window.onekoInterval = setInterval(frame, 100);
     }
