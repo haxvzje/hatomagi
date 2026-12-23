@@ -2,7 +2,7 @@
 
 covers: index.html, gui/index.html, js/cmds/gui.js, _config.yml, CNAME, .well-known/
 
-- `index.html` dùng `location.replace('gui/index.html')` trừ khi `mode=cli`. Nút CLI trỏ tới `../index.html?mode=cli`. Lệnh `gui` mở `./gui`.
+- `index.html` dùng `location.replace('gui/index.html')` trừ khi `mode=cli`. Nút CLI dùng `data-href="../index.html?mode=cli"` và `location.assign()` để điều hướng trong cùng tab. Lệnh `gui` mở `./gui`.
 - Phục vụ từ gốc repo để thử cả hai chế độ. Chỉ xuất bản thư mục GUI sẽ thiếu trang terminal ở cấp trên.
 - `CNAME` ở gốc xác định domain. `_config.yml` đưa `.well-known` vào đầu ra Jekyll để giữ đường dẫn xác minh. Không sao chép nội dung xác minh vào tài liệu.
 - Dùng đường dẫn tương đối từ HTML hoặc từ vị trí file CSS chứa `url()`. Kiểm tra phân biệt chữ hoa và chữ thường.

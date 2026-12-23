@@ -54,6 +54,7 @@
     artWrap.className = 'mini-player__artwork';
     const art = document.createElement('img');
     art.alt = 'Artwork';
+    art.draggable = false;
     art.src = 'assets/images/avatar.png';
     artWrap.appendChild(art);
 

@@ -3,10 +3,22 @@
     box-sizing: border-box;
 }
 
+/* Lock the outer viewport. Only real content overflow may scroll inside it. */
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 body {
     margin: 0;
     font-family: 'Gotham Pro', sans-serif;
     background: var(--ct-base);
+    color: #fff;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
 }
 
 .bg-layer {
@@ -22,9 +34,18 @@ body {
 }
 
 .ui-root {
+    height: 100vh;
+    height: 100dvh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    touch-action: pan-y pinch-zoom;
+}
+
+.ui-content {
     --card-width: clamp(23.25rem, 16rem + 7vw, 33rem);
-    min-height: 100vh;
-    min-height: 100dvh;
+    position: relative;
+    min-height: 100%;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -34,7 +55,7 @@ body {
 }
 
 .typed {
-    color: var(--text-color);
+    color: inherit;
     opacity: 0.8;
 }
 
@@ -73,6 +94,11 @@ body {
     line-height: 1.2;
 }
 
+/* Random characters from decoded.js carry an inline foreground color. */
+.decode-text span {
+    color: inherit !important;
+}
+
 .center {
     justify-content: center;
     align-items: center;
@@ -89,7 +115,7 @@ body {
     text-align: center;
     overflow-wrap: anywhere;
     background: none;
-    color: var(--text-color);
+    color: inherit;
     border-radius: 16px; 
     -webkit-border-radius: 16px;
     -moz-border-radius: 16px;
@@ -113,7 +139,9 @@ footer {
     padding-block: 0.25em;
 }
 
-a.link {
+button.link {
+    appearance: none;
+    font: inherit;
     display: grid;
     place-items: center;
     min-height: 2.75em;
@@ -145,6 +173,11 @@ a.link {
 
 }
 
+.avatar, .decoration, .mini-player__artwork img {
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
 .avatar {
     width: 100%;
     height: 100%;
@@ -172,7 +205,6 @@ a.link {
     padding-block: 0.3em;
 }
 
-a.link:hover,
 button:hover {
     background: #ffffff26;
     color: #ffffff;
@@ -221,7 +253,7 @@ h2 {
 
 .heart {
     display: inline-block;
-    color: #ed8796;
+    color: inherit;
     animation: heartbeat 1.2s ease-in-out infinite;
     margin: 0 2px;
 }
@@ -266,7 +298,7 @@ h2 {
     padding: 15px 20px;
     border: 1px solid #383838;
     background: var(--over-color);
-    color: var(--popup-text-color);
+    color: inherit;
     z-index: 1000;
     -webkit-border-radius: 14px;
     -moz-border-radius: 14px;
@@ -320,6 +352,25 @@ h2 {
     min-width: 5.25em;
 }
 
+.debug-notice {
+    width: min(24rem, calc(100% - 2rem));
+    padding: 1.5rem;
+    margin: auto;
+    border: 1px solid rgba(255, 255, 255, .24);
+    border-radius: 20px;
+    background: var(--ct-base);
+    color: #fff;
+    text-align: center;
+}
+
+.debug-notice::backdrop {
+    background: var(--ct-crust);
+}
+
+.debug-notice button {
+    width: 100%;
+}
+
 .glass-status:not(:empty) {
     position: fixed;
     z-index: 5;
@@ -337,7 +388,8 @@ h2 {
 }
 
 @media (max-width: 35rem) {
-    .top-control { flex-basis: 45%; }
+    .top-control { flex-basis: 45%; min-width: 0; }
+    .glass-toggle { flex-basis: 100%; }
 }
 
 .mini-player {
@@ -363,54 +415,45 @@ h2 {
     display: none;
 }
 
-/* Keep the refracted rim in focus. Only soften the interior behind the text. */
+/* WebGL paints the entire glass surface, including its continuous bevel.
+   Keep DOM backgrounds clear so they cannot tint it or create an inner seam. */
+.glass-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
 html:not([data-glass]) .glass-canvas {
     opacity: 0;
 }
 
 [data-glass] :is(.info, .top-control, .mini-player) {
-    --rim: 6px;
-    --frost: 10px;
+    background: none;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    border-color: rgba(255, 255, 255, .28);
-    box-shadow: inset 0 1px 1px #fff5, inset 0 -1px 1px #bbdeff40,
-                0 8px 22px #1115313d;
+    border-color: transparent;
+    box-shadow: 0 5px 18px rgba(15, 18, 38, .24),
+                0 1px 3px rgba(15, 18, 38, .18);
+    text-shadow: 0 1px 4px #141530cf;
 }
 
 [data-glass] .info {
-    --rim: 10px;
-    --frost: 6px;
-    text-shadow: 0 1px 4px #141530b3;
+    border-radius: 24px;
 }
 
-[data-glass] :is(.top-control, .mini-player) {
-    isolation: isolate;
-    background: rgba(36, 39, 58, .33);
-    text-shadow: 0 1px 3px #141530bf;
+[data-glass] .top-control {
+    border-radius: 16px;
 }
 
-[data-glass] :is(.info, .top-control, .mini-player)::before {
-    content: "";
-    position: absolute;
-    inset: var(--rim);
-    z-index: -1;
-    pointer-events: none;
-    border-radius: 6px;
-    -webkit-backdrop-filter: blur(var(--frost)) brightness(.81);
-    backdrop-filter: blur(var(--frost)) brightness(.81);
-    mask-image: linear-gradient(to right, transparent, black 6px, black calc(100% - 6px), transparent),
-                linear-gradient(to bottom, transparent, black 6px, black calc(100% - 6px), transparent);
-    mask-composite: intersect;
+[data-glass] .mini-player {
+    border-radius: 20px;
 }
 
 [data-glass] .top-control:is(:hover, :focus-visible) {
-    background: rgba(85, 95, 143, .42);
-    border-color: rgba(255, 255, 255, .65);
-}
-
-[data-glass] .glass-toggle i {
-    color: var(--ct-sky);
+    background: rgba(255, 255, 255, .09);
 }
 
 .mini-player__artwork img {
@@ -474,6 +517,7 @@ html:not([data-glass]) .glass-canvas {
 
 /* Keep the player outside the card when the side gutters are wide enough. */
 @media (min-width: 74rem) and (min-height: 24rem) {
+    .glass-canvas { position: fixed; }
     .toolbar {
         position: fixed;
         top: max(12px, env(safe-area-inset-top));
@@ -500,7 +544,7 @@ html:not([data-glass]) .glass-canvas {
 }
 
 :focus-visible {
-    outline: 2px solid var(--ct-sky);
+    outline: 2px solid #fff;
     outline-offset: 2px;
 }
 
@@ -519,6 +563,8 @@ html:not([data-glass]) .glass-canvas {
     opacity: 0.9;
 }
 .mini-player__timeline input[type="range"] {
+    touch-action: none;
+    accent-color: #fff;
     min-width: 0;
     margin: 0;
     width: 100%;
@@ -569,7 +615,7 @@ a.nolink:active,
 a.nolink:hover,
 a.nolink {
     text-decoration: none;
-    color: #666;
+    color: inherit;
     outline: none;
     border: none;
 }

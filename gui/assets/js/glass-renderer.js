@@ -1,5 +1,5 @@
-// All panels share one transparent WebGL surface. The browser still paints the
-// controls, text and blurred centers, including content from the music widget.
+// All panels share one WebGL surface for continuous refraction and highlights.
+// The browser still paints the controls, text and artwork.
 (function () {
     'use strict';
 
@@ -17,58 +17,68 @@
     const fragmentSource = `
         precision highp float;
         uniform sampler2D sky, snow;
-        uniform vec2 snowSize;
+        uniform vec4 snowBounds;
         uniform vec4 cover, panel;
         uniform float radius, rim;
         varying vec2 pixel;
 
         void main() {
-            // Rounded rectangle distance and outward normal in CSS pixels.
+            // Signed distance to the rounded outline, in CSS pixels.
             vec2 p = pixel - panel.xy - 0.5 * panel.zw;
             vec2 q = abs(p) - 0.5 * panel.zw + radius;
             vec2 arc = max(q, 0.0);
             float d = radius - length(arc) - min(max(q.x, q.y), 0.0);
-            if (d <= 0.0 || d >= rim + 6.0) discard;
-            vec2 normal = sign(p) * arc / max(length(arc), 1.0);
+            if (d <= 0.0) discard;
+            vec2 normal = length(arc) > 0.0
+                ? sign(p) * normalize(arc)
+                : (q.x > q.y ? vec2(sign(p.x), 0.0) : vec2(0.0, sign(p.y)));
 
-            // Thicker lens on the small controls, with slight dispersion only
-            // near the lip. Blend back to the unmodified scene at the shoulder.
-            float edge = 1.0 - d / (rim + 6.0);
-            float slope = edge * edge;
-            // The wide profile bevel needs a monotonic mapping. A constant
-            // depth folds the image back on itself and stretches tiny stars.
-            bool profile = rim > 8.0;
-            float bend = profile ? 1.65 * d : 23.0;
-            vec2 uv = (pixel - cover.xy - normal * bend * slope) / cover.zw;
-            vec2 spread = normal * 0.85 * slope / cover.zw;
-            vec3 color = vec3(texture2D(sky, uv + spread).r, texture2D(sky, uv).g,
-                              texture2D(sky, uv - spread).b);
-            if (profile) {
-                // Ease into the frosted interior without a hard focus seam.
-                vec2 r = (0.5 + 1.55 * smoothstep(0.0, rim, d)) / cover.zw;
-                vec2 s = vec2(-r.x, r.y);
-                vec3 soft = texture2D(sky, uv + r).rgb + texture2D(sky, uv - r).rgb
-                          + texture2D(sky, uv + s).rgb + texture2D(sky, uv - s).rgb;
-                color = mix(color, 0.25 * soft, 0.68);
+            // The curved shoulder eases into the flat face. Its displacement
+            // stays monotonic so small stars and snowflakes are not doubled.
+            float bevel = min(rim, 0.5 * min(panel.z, panel.w));
+            float curve = 1.0 - smoothstep(0.0, bevel, d);
+            vec2 source = pixel - normal * (0.55 * bevel * curve);
+            vec2 uv = (source - cover.xy) / cover.zw;
+
+            // One continuous optical surface, not a separately blurred inset.
+            // Soften the background gently while keeping its original colors.
+            vec2 r = mix(0.65, 3.0, 1.0 - curve) / cover.zw;
+            vec3 color = texture2D(sky, uv).rgb * 0.28;
+            color += 0.12 * (texture2D(sky, uv + vec2(r.x, 0.0)).rgb
+                          + texture2D(sky, uv - vec2(r.x, 0.0)).rgb
+                          + texture2D(sky, uv + vec2(0.0, r.y)).rgb
+                          + texture2D(sky, uv - vec2(0.0, r.y)).rgb);
+            vec2 diag = vec2(-r.x, r.y);
+            color += 0.06 * (texture2D(sky, uv + r).rgb + texture2D(sky, uv - r).rgb
+                          + texture2D(sky, uv + diag).rgb + texture2D(sky, uv - diag).rgb);
+
+            // A trace of chromatic dispersion at the curved lip.
+            if (curve > 0.0) {
+                vec2 spread = normal * (0.7 * curve) / cover.zw;
+                color.rb = mix(color.rb, vec2(texture2D(sky, uv + spread).r,
+                                              texture2D(sky, uv - spread).b), 0.45 * curve);
             }
 
-            if (snowSize.x > 0.0) {
-                // Keep the flake mapping continuous and one-to-one across the
-                // outer lip, so a flake cannot reappear as a stationary ghost.
-                vec2 source = pixel - normal * (2.3 * d * slope);
-                float flake = texture2D(snow, source / snowSize).a;
-                color = mix(color, vec3(1.0), flake);
+            if (snowBounds.z > 0.0) {
+                vec2 snowUV = (source - snowBounds.xy) / snowBounds.zw;
+                // Offscreen content must not repeat the edges of the snow texture.
+                if (all(greaterThanEqual(snowUV, vec2(0.0))) &&
+                    all(lessThanEqual(snowUV, vec2(1.0)))) {
+                    float flake = texture2D(snow, snowUV).a;
+                    color = mix(color, vec3(1.0), flake);
+                }
             }
 
-            // A cool key light from the upper left and a softer opposite glint.
+            // Directional specular light, with a narrow highlight and a
+            // softer shoulder. No second border or constant grey tint.
             float key = dot(normal, vec2(-0.58, -0.81));
-            float sheen = pow(abs(key), 3.0) * (key > 0.0 ? 1.0 : 0.72);
-            float glint = 1.0 - smoothstep(0.65, 2.15, d);
-            color *= 1.0 - 0.14 * slope;
-            color += vec3(0.84, 0.93, 1.0) * ((0.10 + 0.74 * sheen) * glint
-                     + (0.04 + 0.15 * sheen) * slope);
-            float alpha = smoothstep(0.0, 0.85, d) * (1.0 - smoothstep(rim, rim + 6.0, d));
-            gl_FragColor = vec4(min(color, vec3(1.0)) * alpha, alpha);
+            float sheen = pow(abs(key), 4.0) * (key > 0.0 ? 1.0 : 0.65);
+            float glint = 1.0 - smoothstep(0.8, 2.5, d);
+            color *= 1.0 - 0.07 * curve;
+            color = mix(color, vec3(0.92, 0.97, 1.0),
+                        (0.12 + 0.68 * sheen) * glint + 0.08 * sheen * curve);
+            float alpha = smoothstep(0.0, 1.0, d);
+            gl_FragColor = vec4(color * alpha, alpha);
         }`;
 
     function linkProgram(gl) {
@@ -112,7 +122,6 @@
         const canvas = document.createElement('canvas');
         canvas.className = 'glass-canvas';
         canvas.setAttribute('aria-hidden', 'true');
-        canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none';
         const gl = canvas.getContext('webgl', { antialias: false, depth: false });
         if (!gl) throw new Error('WebGL unavailable');
 
@@ -133,7 +142,7 @@
         const ready = image.decode().then(() => {
             if (destroyed) return;
             const program = linkProgram(gl);
-            for (const name of ['panel', 'view', 'radius', 'rim', 'cover', 'snow', 'snowSize']) {
+            for (const name of ['panel', 'view', 'radius', 'rim', 'cover', 'snow', 'snowBounds']) {
                 u[name] = gl.getUniformLocation(program, name);
             }
             texture(gl, 0); // sky defaults to texture unit zero
@@ -142,18 +151,22 @@
             // the browser can copy them without unpremultiplying every frame.
             gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
             if (gl.getError() !== gl.NO_ERROR) throw new Error('Glass initialization failed');
-            document.querySelector('.ui-root').before(canvas);
+            // On compact layouts the canvas scrolls with the panels, even
+            // before a new WebGL frame arrives from the main thread.
+            document.querySelector('.ui-content').prepend(canvas);
         });
 
         function draw(level, snowCanvas) {
             if (destroyed) return;
             if (gl.isContextLost()) throw new Error('Glass context lost');
-            const { width, height } = canvas.getBoundingClientRect();
+            const { left, top, width, height } = canvas.getBoundingClientRect();
             if (!width || !height) return;
             const bg = background.getBoundingClientRect();
             const scale = Math.max(bg.width / image.naturalWidth, bg.height / image.naturalHeight);
             const w = image.naturalWidth * scale, h = image.naturalHeight * scale;
-            gl.uniform4f(u.cover, bg.left + (bg.width - w) / 2, bg.top + (bg.height - h) / 2, w, h);
+            // Convert every screen-space rectangle to the actual canvas origin.
+            gl.uniform4f(u.cover, bg.left - left + (bg.width - w) / 2,
+                bg.top - top + (bg.height - h) / 2, w, h);
             gl.uniform2f(u.view, width, height);
 
             // Limit the transparent buffer's cost on 4K and high-DPI screens.
@@ -169,7 +182,7 @@
             gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
             gl.clear(gl.COLOR_BUFFER_BIT);
 
-            // When refraction is off, let the original snow fall over the rim.
+            // When snow refraction is off, let the original snow fall over the glass.
             const snow = level === 'full' && snowCanvas;
             if (snow) {
                 if (!snowTexture) {
@@ -184,13 +197,22 @@
                 canvas.style.zIndex = '0';
             }
             gl.uniform1i(u.snow, snow ? 1 : 0);
-            gl.uniform2f(u.snowSize, snow ? snow.width : 0, snow ? snow.height : 0);
+            if (snow) {
+                const bounds = snow.getBoundingClientRect();
+                gl.uniform4f(u.snowBounds, bounds.left - left, bounds.top - top,
+                    bounds.width, bounds.height);
+            } else {
+                gl.uniform4f(u.snowBounds, 0, 0, 0, 0);
+            }
             for (const panel of panels) {
                 const rect = panel.getBoundingClientRect();
-                if (!rect.width || !rect.height || rect.bottom <= 0 || rect.top >= height) continue;
-                gl.uniform4f(u.panel, rect.left, rect.top, rect.width, rect.height);
+                const x = rect.left - left, y = rect.top - top;
+                if (!rect.width || !rect.height || x + rect.width <= 0 || x >= width
+                    || y + rect.height <= 0 || y >= height) continue;
+                gl.uniform4f(u.panel, x, y, rect.width, rect.height);
                 gl.uniform1f(u.radius, parseFloat(getComputedStyle(panel).borderTopLeftRadius));
-                gl.uniform1f(u.rim, panel.classList.contains('info') ? 10 : 6);
+                gl.uniform1f(u.rim, panel.classList.contains('info') ? 22
+                    : panel.classList.contains('mini-player') ? 16 : 12);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             }
             // Check the first frame after allocating buffers, not every frame.

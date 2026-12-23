@@ -131,13 +131,19 @@
             }, options);
             window.addEventListener('hatomagi:parallax', requestDraw, options);
             window.addEventListener('scroll', requestDraw, options);
+            document.querySelector('.ui-root').addEventListener('scroll', requestDraw, options);
             window.addEventListener('resize', requestDraw, options);
+            window.visualViewport?.addEventListener('scroll', requestDraw, options);
+            window.visualViewport?.addEventListener('resize', () => {
+                resizeUntil = performance.now() + 300;
+                requestDraw();
+            }, options);
             document.addEventListener('visibilitychange', () => {
                 state.last = 0;
                 requestDraw();
             }, options);
             state.observer = new ResizeObserver(requestDraw);
-            document.querySelectorAll('.info, .toolbar, .top-control, .mini-player, .ui-root')
+            document.querySelectorAll('.info, .toolbar, .top-control, .mini-player, .ui-root, .ui-content')
                 .forEach(element => state.observer.observe(element));
             requestDraw();
         }
